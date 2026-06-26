@@ -1,0 +1,212 @@
+{% extends "base_layout.html" %}
+{% set active_page = "register" %}
+{% block title %}Register Student – SMS{% endblock %}
+
+{% block extra_styles %}
+    .reg-wrap {
+        max-width: 700px; margin: 40px auto; padding: 0 20px 60px;
+    }
+    .reg-card {
+        background: white; border-radius: 20px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.08); padding: 40px 44px;
+    }
+    .reg-title {
+        text-align:center; margin-bottom:28px;
+    }
+    .reg-title h1 { font-size:1.5rem; font-weight:800; color:#1e1b3a; }
+    .reg-title p  { font-size:13px; color:#999; margin-top:5px; }
+    .reg-title .ti { font-size:1.8rem; }
+
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:18px 24px; }
+    .form-group { display:flex; flex-direction:column; gap:6px; }
+    .form-group.full { grid-column: span 2; }
+
+    label {
+        font-size:11.5px; font-weight:700; color:#555;
+        text-transform:uppercase; letter-spacing:0.5px;
+    }
+    .inp {
+        padding:11px 14px; border:1.5px solid #e0d8f0; border-radius:9px;
+        font-size:13.5px; color:#333; outline:none;
+        transition:border-color 0.2s, box-shadow 0.2s;
+        background:#fdfcff;
+    }
+    .inp:focus { border-color:#8e44ad; box-shadow:0 0 0 3px rgba(142,68,173,0.1); }
+    .inp.error { border-color:#e74c3c; box-shadow:0 0 0 3px rgba(231,76,60,0.1); }
+    .inp.ok    { border-color:#00b894; }
+
+    .err-msg { font-size:11.5px; color:#e74c3c; display:none; margin-top:2px; }
+    .err-msg.show { display:block; }
+
+    select.inp { appearance:none; -webkit-appearance:none;
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%238e44ad' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+        background-repeat:no-repeat; background-position:right 12px center;
+        padding-right:32px;
+    }
+
+    textarea.inp { resize:vertical; min-height:90px; }
+
+    .btn-submit {
+        width:100%; padding:15px; margin-top:10px;
+        background:linear-gradient(135deg,#8e44ad,#e84393);
+        color:white; border:none; border-radius:12px;
+        font-size:14px; font-weight:800; letter-spacing:1px;
+        cursor:pointer; box-shadow:0 6px 20px rgba(142,68,173,0.35);
+        transition:transform 0.15s, opacity 0.2s;
+    }
+    .btn-submit:hover { transform:translateY(-2px); opacity:0.92; }
+    .btn-submit:active { transform:translateY(0); }
+
+    @media (max-width:600px) {
+        .form-grid { grid-template-columns:1fr; }
+        .form-group.full { grid-column:span 1; }
+        .reg-card { padding:28px 22px; }
+    }
+{% endblock %}
+
+{% block content %}
+<div class="reg-wrap">
+    <div class="reg-card">
+        <div class="reg-title">
+            <div class="ti">➕</div>
+            <h1>Register New Student</h1>
+            <p>Fill in the details below to add a student record</p>
+        </div>
+
+        <form method="POST" action="/submit" id="regForm" novalidate>
+            <div class="form-grid">
+
+                <div class="form-group">
+                    <label>Full Name *</label>
+                    <input class="inp" type="text" name="name" id="f_name"
+                           placeholder="e.g. Priya Sharma" required>
+                    <span class="err-msg" id="e_name">Enter full name (min 2 characters)</span>
+                </div>
+
+                <div class="form-group">
+                    <label>Register Number *</label>
+                    <input class="inp" type="text" name="RegisterNumber" id="f_reg"
+                           placeholder="e.g. 142223205111" required>
+                    <span class="err-msg" id="e_reg">Register number is required</span>
+                </div>
+
+                <div class="form-group">
+                    <label>Email Address *</label>
+                    <input class="inp" type="email" name="email" id="f_email"
+                           placeholder="student@gmail.com" required>
+                    <span class="err-msg" id="e_email">Enter a valid email (must contain @ and .)</span>
+                </div>
+
+                <div class="form-group">
+                    <label>Phone Number *</label>
+                    <input class="inp" type="tel" name="phone" id="f_phone"
+                           placeholder="10-digit number" maxlength="10" required>
+                    <span class="err-msg" id="e_phone">Phone must be exactly 10 digits</span>
+                </div>
+
+                <div class="form-group">
+                    <label>Department *</label>
+                    <select class="inp" name="department" id="f_dept" required>
+                        <option value="">-- Select Department --</option>
+                        <option value="IT">IT</option>
+                        <option value="CSE">CSE</option>
+                        <option value="ECE">ECE</option>
+                        <option value="EEE">EEE</option>
+                        <option value="MECH">MECH</option>
+                        <option value="CIVIL">CIVIL</option>
+                    </select>
+                    <span class="err-msg" id="e_dept">Please select a department</span>
+                </div>
+
+                <div class="form-group">
+                    <label>Year of Study *</label>
+                    <select class="inp" name="year" id="f_year" required>
+                        <option value="">-- Select Year --</option>
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                    </select>
+                    <span class="err-msg" id="e_year">Please select a year</span>
+                </div>
+
+                <div class="form-group full">
+                    <label>Address</label>
+                    <textarea class="inp" name="address" id="f_address"
+                              placeholder="Full address of the student"></textarea>
+                </div>
+
+            </div>
+
+            <button type="submit" class="btn-submit">🎓 Register Student</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const regForm = document.getElementById("regForm");
+
+function setErr(fieldId, errId, show) {
+    const f = document.getElementById(fieldId);
+    const e = document.getElementById(errId);
+    if (show) {
+        f.classList.add("error"); f.classList.remove("ok");
+        e.classList.add("show");
+    } else {
+        f.classList.remove("error"); f.classList.add("ok");
+        e.classList.remove("show");
+    }
+    return !show;
+}
+
+function validateName()  {
+    const v = document.getElementById("f_name").value.trim();
+    return setErr("f_name","e_name", v.length < 2);
+}
+function validateReg()   {
+    const v = document.getElementById("f_reg").value.trim();
+    return setErr("f_reg","e_reg", v.length === 0);
+}
+function validateEmail() {
+    const v = document.getElementById("f_email").value.trim();
+    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    return setErr("f_email","e_email", !ok);
+}
+function validatePhone() {
+    const v = document.getElementById("f_phone").value.trim();
+    const ok = /^\d{10}$/.test(v);
+    return setErr("f_phone","e_phone", !ok);
+}
+function validateDept()  {
+    const v = document.getElementById("f_dept").value;
+    return setErr("f_dept","e_dept", v === "");
+}
+function validateYear()  {
+    const v = document.getElementById("f_year").value;
+    return setErr("f_year","e_year", v === "");
+}
+
+// live validation on blur
+document.getElementById("f_name").addEventListener("blur",  validateName);
+document.getElementById("f_reg").addEventListener("blur",   validateReg);
+document.getElementById("f_email").addEventListener("blur", validateEmail);
+document.getElementById("f_phone").addEventListener("input", function() {
+    this.value = this.value.replace(/\D/g,"").slice(0,10);
+    if (this.value.length === 10) validatePhone();
+});
+document.getElementById("f_phone").addEventListener("blur", validatePhone);
+document.getElementById("f_dept").addEventListener("change", validateDept);
+document.getElementById("f_year").addEventListener("change", validateYear);
+
+regForm.addEventListener("submit", function(e) {
+    const ok = [validateName(), validateReg(), validateEmail(),
+                 validatePhone(), validateDept(), validateYear()];
+    if (ok.includes(false)) {
+        e.preventDefault();
+        document.querySelector(".error")?.scrollIntoView({behavior:"smooth", block:"center"});
+    }
+});
+</script>
+{% endblock %}

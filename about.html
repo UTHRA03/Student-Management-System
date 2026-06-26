@@ -1,0 +1,94 @@
+{% extends "base_layout.html" %}
+{% set active_page = "about" %}
+
+{% block title %}About – SMS{% endblock %}
+
+{% block extra_styles %}
+    .about-header {
+        background: linear-gradient(135deg, #2c3e50, #4a4e69);
+        color: white; text-align: center; padding: 40px 20px;
+    }
+    .about-header h1 { font-size: 2rem; margin-bottom: 8px; }
+    .about-header p  { font-size: 1rem; opacity: 0.85; }
+
+    .content { max-width: 1000px; margin: 36px auto 20px; padding: 0 24px; }
+
+    .about-card {
+        background: white; border-radius: 14px; padding: 32px 36px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.07); margin-bottom: 24px;
+    }
+    .about-card h2 {
+        font-size: 1.15rem; color: #2c3e50; margin-bottom: 12px;
+        border-left: 4px solid #8e44ad; padding-left: 12px;
+    }
+    .about-card p { color: #555; line-height: 1.8; font-size: 14.5px; }
+
+    .tech-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-top: 14px; }
+    .tech-item {
+        background: #f8f9ff; border-radius: 10px; padding: 16px;
+        text-align: center; border: 1.5px solid #e8e8f0;
+    }
+    .tech-item .icon { font-size: 28px; margin-bottom: 7px; }
+    .tech-item h4    { color: #2c3e50; font-size: 14px; }
+    .tech-item p     { color: #777; font-size: 12.5px; margin-top: 4px; }
+
+    .features-list { list-style: none; margin-top: 10px; }
+    .features-list li {
+        padding: 9px 0; border-bottom: 1px solid #f0f0f0;
+        color: #555; font-size: 14.5px;
+        display: flex; align-items: flex-start; gap: 10px;
+    }
+    .features-list li:last-child { border-bottom: none; }
+
+    @media (max-width: 600px) { .tech-grid { grid-template-columns: 1fr 1fr; } }
+{% endblock %}
+
+{% block content %}
+
+<div class="about-header">
+    <h1>ℹ️ About the Project</h1>
+    <p>Everything you need to know about the Student Management System</p>
+</div>
+
+<div class="content">
+
+    <div class="about-card">
+        <h2>📖 Project Overview</h2>
+        <p>The Student Management System is a full-stack web application built to help educational institutions efficiently manage student data. It provides a clean, centralized platform for registering students, tracking their academic details, filtering records by department and year, and monitoring active and inactive status — all through an intuitive and modern interface.</p>
+    </div>
+
+    <div class="about-card">
+        <h2>🛠️ Technology Stack</h2>
+        <div class="tech-grid">
+            <div class="tech-item"><div class="icon">🐍</div><h4>Python Flask</h4><p>Backend web framework for routing and server logic</p></div>
+            <div class="tech-item"><div class="icon">🗄️</div><h4>MySQL</h4><p>Relational database for persistent student data storage</p></div>
+            <div class="tech-item"><div class="icon">🌐</div><h4>HTML5 / CSS3</h4><p>Responsive front-end structure and styling</p></div>
+            <div class="tech-item"><div class="icon">⚡</div><h4>JavaScript</h4><p>Client-side filtering, search, and PDF generation</p></div>
+            <div class="tech-item"><div class="icon">📄</div><h4>jsPDF</h4><p>Client-side PDF export of filtered student records</p></div>
+            <div class="tech-item"><div class="icon">🎨</div><h4>Jinja2</h4><p>Flask templating engine for dynamic HTML rendering</p></div>
+        </div>
+    </div>
+
+    <div class="about-card">
+        <h2>✨ Key Features</h2>
+        <ul class="features-list">
+            <li>👨‍🎓 <span>Student registration with full validation and duplicate email prevention</span></li>
+            <li>🔍 <span>Live search by Name or Register Number without page reload</span></li>
+            <li>🏢 <span>Department-wise filtering — IT, CSE, ECE, EEE, MECH, CIVIL</span></li>
+            <li>📅 <span>Year of Study filter — 1st to 4th Year</span></li>
+            <li>✅ <span>Active and Inactive student tracking</span></li>
+            <li>📊 <span>Real-time dashboard cards showing totals, department counts, and year</span></li>
+            <li>✏️ <span>Edit and update any student record instantly</span></li>
+            <li>🗑️ <span>Soft delete — marks students inactive without losing data</span></li>
+            <li>⬇️ <span>PDF export of the currently visible (filtered) student records</span></li>
+            <li>🔐 <span>Secure login — accepts both username and email with session management</span></li>
+        </ul>
+    </div>
+
+    <div class="about-card">
+        <h2>🎯 Purpose</h2>
+        <p>This project was developed as an academic mini-project to demonstrate full-stack web development skills using Python Flask and MySQL. It is suitable for college project demonstrations, lab records, reviews, and placement presentations. The system follows a clean MVC-style structure with reusable templates and a helper function to avoid repeated database query code.</p>
+    </div>
+
+</div>
+{% endblock %}

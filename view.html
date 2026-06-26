@@ -1,0 +1,418 @@
+{% extends "base_layout.html" %}
+{% set active_page = "view" %}
+
+{% block title %}Student Records – SMS{% endblock %}
+
+{% block head_extra %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+{% endblock %}
+
+{% block extra_styles %}
+    .view-header {
+        background: linear-gradient(135deg, #6c3483, #8e44ad 40%, #e84393);
+        color: white; padding: 30px 40px 24px; text-align: center;
+        position: relative; overflow: hidden;
+    }
+    .view-header::before {
+        content: ''; position: absolute; inset: 0;
+        background: radial-gradient(circle at 20% 50%, rgba(255,255,255,0.07) 0%, transparent 60%),
+                    radial-gradient(circle at 80% 20%, rgba(255,255,255,0.05) 0%, transparent 50%);
+    }
+    .view-header h1 { font-size: 1.7rem; font-weight: 800; margin-bottom: 3px; position: relative; }
+    .view-header .sub { font-size: 12.5px; opacity: 0.8; margin-bottom: 18px; position: relative; }
+    .stats-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; position: relative; }
+    .stat-card {
+        background: rgba(255,255,255,0.15); backdrop-filter: blur(6px);
+        border: 1px solid rgba(255,255,255,0.25); border-radius: 14px;
+        padding: 12px 26px; min-width: 115px; text-align: center; transition: transform 0.2s;
+    }
+    .stat-card:hover { transform: translateY(-3px); }
+    .stat-card h2 { font-size: 1.6rem; font-weight: 800; }
+    .stat-card p  { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+
+    .toolbar {
+        background: white; padding: 14px 28px;
+        display: flex; justify-content: space-between; align-items: center;
+        flex-wrap: wrap; gap: 10px; border-bottom: 1px solid #eee;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 12px; }
+    .row-count-badge {
+        background: linear-gradient(135deg, #8e44ad, #e84393);
+        color: white; padding: 5px 14px; border-radius: 20px;
+        font-size: 12.5px; font-weight: 700;
+    }
+    .filter-status { font-size: 12px; color: #999; }
+    .toolbar-btns { display: flex; gap: 10px; }
+    .btn-reset {
+        padding: 9px 18px; border: 1.5px solid #d8dde0; border-radius: 9px;
+        background: white; color: #666; font-weight: 700;
+        font-size: 12.5px; cursor: pointer; transition: all 0.18s;
+    }
+    .btn-reset:hover { background: #f4f0fa; border-color: #8e44ad; color: #8e44ad; }
+    .btn-pdf {
+        background: linear-gradient(135deg, #c0392b, #e74c3c);
+        color: white; display: inline-flex; align-items: center; gap: 7px;
+        padding: 9px 20px; border-radius: 9px; border: none;
+        font-weight: 700; font-size: 13px; cursor: pointer;
+        box-shadow: 0 4px 14px rgba(231,76,60,0.3); transition: opacity 0.18s;
+    }
+    .btn-pdf:hover { opacity: 0.88; }
+
+    .table-wrapper { padding: 20px 28px 24px; }
+    .table-container {
+        overflow-x: auto; border-radius: 16px;
+        box-shadow: 0 6px 28px rgba(0,0,0,0.08); background: white;
+    }
+
+    /* NO sticky headers — prevents rows hiding behind fixed header bug */
+    table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+
+    thead.head-row th {
+        background: #1e1b3a; color: rgba(255,255,255,0.9);
+        padding: 14px 13px; text-align: left; font-size: 11.5px;
+        font-weight: 700; letter-spacing: 0.4px; white-space: nowrap;
+        text-transform: uppercase;
+    }
+    thead.head-row th:first-child { border-radius: 16px 0 0 0; }
+    thead.head-row th:last-child  { border-radius: 0 16px 0 0; }
+
+    thead.filter-row td {
+        background: linear-gradient(135deg, #f8f4ff, #fdf0f7);
+        padding: 10px 8px;
+        border-bottom: 2px solid #e8d8f8;
+    }
+    .filter-wrap { position: relative; display: flex; align-items: center; }
+    .filter-wrap .fi {
+        position: absolute; left: 9px; font-size: 13px;
+        color: #b39ddb; pointer-events: none; z-index: 1;
+    }
+    thead.filter-row input,
+    thead.filter-row select {
+        width: 100%; padding: 7px 8px 7px 28px;
+        border: 1.5px solid #ddd0f0; border-radius: 8px;
+        font-size: 11.5px; outline: none; background: white;
+        color: #444; transition: border-color 0.2s, box-shadow 0.2s;
+        appearance: none; -webkit-appearance: none;
+    }
+    thead.filter-row input:focus,
+    thead.filter-row select:focus {
+        border-color: #8e44ad; box-shadow: 0 0 0 3px rgba(142,68,173,0.12);
+    }
+    thead.filter-row input::placeholder { color: #bbb; font-size: 11px; }
+    thead.filter-row input.has-value,
+    thead.filter-row select.has-value {
+        border-color: #8e44ad; background: #fdf5ff;
+        font-weight: 600; color: #6c3483;
+    }
+
+    td { padding: 12px 13px; font-size: 13px; border-bottom: 1px solid #f3f0f9; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.15s; }
+    tbody tr:hover td { background: #faf5ff; }
+    tbody tr:nth-child(even) td { background: #fdfbff; }
+    tbody tr:nth-child(even):hover td { background: #f5edff; }
+    td:first-child { color: #aaa; font-size: 12px; font-weight: 600; }
+    .name-text { font-weight: 700; color: #2c3e50; font-size: 13px; }
+
+    .badge { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+    .badge-active   { background: #d4f5e2; color: #1a6b3c; border: 1px solid #b8ecd0; }
+    .badge-inactive { background: #fde8e8; color: #8b1a1a; border: 1px solid #f5c0c0; }
+
+    .dept-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+    .dept-dot  { width: 7px; height: 7px; border-radius: 50%; }
+    .dept-IT   { background: #e8f4fd; color: #1a6b9a; }
+    .dept-CSE  { background: #f3eaf8; color: #6c3483; }
+    .dept-ECE  { background: #e8f8f5; color: #0e6655; }
+    .dept-EEE  { background: #eafaf1; color: #1e8449; }
+    .dept-MECH { background: #fef5e7; color: #9a5d12; }
+    .dept-CIVIL{ background: #fdecea; color: #922b21; }
+
+    .action-cell { display: flex; gap: 6px; }
+    .edit-btn {
+        background: linear-gradient(135deg, #f39c12, #e67e22);
+        color: white; border: none; padding: 6px 13px; border-radius: 7px;
+        cursor: pointer; font-size: 12px; font-weight: 700;
+        box-shadow: 0 2px 8px rgba(243,156,18,0.3); transition: opacity 0.18s;
+    }
+    .edit-btn:hover { opacity: 0.85; }
+    .delete-btn {
+        background: linear-gradient(135deg, #e74c3c, #c0392b);
+        color: white; border: none; padding: 6px 10px; border-radius: 7px;
+        cursor: pointer; font-size: 12px;
+        box-shadow: 0 2px 8px rgba(231,76,60,0.3); transition: opacity 0.18s;
+    }
+    .delete-btn:hover { opacity: 0.85; }
+
+    .no-data {
+        text-align: center; padding: 54px 20px; color: #aaa;
+        font-size: 14.5px; background: white;
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    .no-data .nd-icon { font-size: 2.5rem; }
+    .no-data .nd-text { color: #bbb; font-size: 13.5px; }
+{% endblock %}
+
+{% block content %}
+<div class="view-header">
+    <h1>🎓 Student Records</h1>
+    <div class="sub">Department-Wise Student Dashboard</div>
+    <div class="stats-row">
+        <div class="stat-card"><h2>{{ total_students }}</h2><p>Total Students</p></div>
+        <div class="stat-card"><h2>{{ total_departments }}</h2><p>Departments</p></div>
+        <div class="stat-card"><h2>{{ active_students }}</h2><p>Active</p></div>
+        <div class="stat-card"><h2>{{ inactive_students }}</h2><p>Inactive</p></div>
+    </div>
+</div>
+
+<div class="toolbar">
+    <div class="toolbar-left">
+        <span class="row-count-badge" id="rowCount">Loading…</span>
+        <span class="filter-status" id="filterStatus"></span>
+    </div>
+    <div class="toolbar-btns">
+        <button class="btn-reset" onclick="resetFilters()">↺ Reset Filters</button>
+        <button class="btn-pdf"   onclick="downloadPDF()">📄 Download PDF</button>
+    </div>
+</div>
+
+<div class="table-wrapper">
+    <div class="table-container">
+        <table id="studentTable">
+            <thead class="head-row">
+                <tr>
+                    <th>#</th><th>Name</th><th>Reg No</th><th>Email</th>
+                    <th>Phone</th><th>Department</th><th>Year</th>
+                    <th>Created At</th><th>Modified At</th><th>Status</th><th>Actions</th>
+                </tr>
+            </thead>
+            <thead class="filter-row">
+                <tr>
+                    <td></td>
+                    <td><div class="filter-wrap"><span class="fi">👤</span><input type="text" id="f_name" placeholder="Search name…"></div></td>
+                    <td><div class="filter-wrap"><span class="fi">🔢</span><input type="text" id="f_reg" placeholder="Reg no…"></div></td>
+                    <td><div class="filter-wrap"><span class="fi">✉️</span><input type="text" id="f_email" placeholder="Email…"></div></td>
+                    <td><div class="filter-wrap"><span class="fi">📞</span><input type="text" id="f_phone" placeholder="Phone…"></div></td>
+                    <td>
+                        <div class="filter-wrap"><span class="fi">🏢</span>
+                        <select id="f_dept">
+                            <option value="">All Depts</option>
+                            <option value="IT">IT</option>
+                            <option value="CSE">CSE</option>
+                            <option value="ECE">ECE</option>
+                            <option value="EEE">EEE</option>
+                            <option value="MECH">MECH</option>
+                            <option value="CIVIL">CIVIL</option>
+                        </select></div>
+                    </td>
+                    <td>
+                        <div class="filter-wrap"><span class="fi">📅</span>
+                        <select id="f_year">
+                            <option value="">All Years</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                        </select></div>
+                    </td>
+                    <td><div class="filter-wrap"><span class="fi">🗓</span><input type="text" id="f_created" placeholder="Date…"></div></td>
+                    <td><div class="filter-wrap"><span class="fi">🗓</span><input type="text" id="f_modified" placeholder="Date…"></div></td>
+                    <td>
+                        <div class="filter-wrap"><span class="fi">🔘</span>
+                        <select id="f_status">
+                            <option value="">All</option>
+                            <option value="1">Active</option>
+                            <option value="0">Inactive</option>
+                        </select></div>
+                    </td>
+                    <td></td>
+                </tr>
+            </thead>
+
+            <tbody id="tableBody">
+            {% set dept_colors = {'IT':'#3498db','CSE':'#9b59b6','ECE':'#1abc9c','EEE':'#27ae60','MECH':'#e67e22','CIVIL':'#e74c3c'} %}
+            {% for s in students %}
+            <tr
+                data-name="{{ s[1]|lower }}"
+                data-reg="{{ s[2]|lower }}"
+                data-email="{{ s[3]|lower }}"
+                data-phone="{{ s[4] }}"
+                data-dept="{{ s[5] }}"
+                data-year="{{ s[6] }}"
+                data-created="{{ s[8]|lower }}"
+                data-modified="{{ s[9]|lower }}"
+                data-status="{{ s[10] }}">
+                <td>{{ loop.index }}</td>
+                <td><span class="name-text">{{ s[1] }}</span></td>
+                <td style="font-family:monospace;font-size:12px;color:#666;">{{ s[2] }}</td>
+                <td style="color:#0984e3;font-size:12px;">{{ s[3] }}</td>
+                <td style="color:#555;">{{ s[4] }}</td>
+                <td>
+                    <span class="dept-chip dept-{{ s[5] }}">
+                        <span class="dept-dot" style="background:{{ dept_colors.get(s[5],'#999') }}"></span>
+                        {{ s[5] }}
+                    </span>
+                </td>
+                <td>
+                    <span style="background:#f0eafa;color:#6c3483;padding:3px 10px;border-radius:6px;font-size:12px;font-weight:700;">
+                        Y{{ s[6] }}
+                    </span>
+                </td>
+                <td style="color:#888;font-size:12px;">{{ s[8] }}</td>
+                <td style="color:#888;font-size:12px;">{{ s[9] }}</td>
+                <td>
+                    {% if s[10] == 1 %}
+                        <span class="badge badge-active">✅ Active</span>
+                    {% else %}
+                        <span class="badge badge-inactive">❌ Inactive</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <div class="action-cell">
+                        <a href="{{ url_for('edit', id=s[0]) }}">
+                            <button class="edit-btn">✏️ Edit</button>
+                        </a>
+                        <a href="{{ url_for('delete', id=s[0]) }}"
+                           onclick="return confirm('Mark this student inactive?')">
+                            <button class="delete-btn">🗑️</button>
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="no-data" id="noData" style="display:none;">
+            <div class="nd-icon">😕</div>
+            <strong>No students found</strong>
+            <div class="nd-text">Try adjusting or resetting the filters above.</div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var filterIds = ["f_name","f_reg","f_email","f_phone","f_dept","f_year","f_created","f_modified","f_status"];
+
+/* Pre-fill filters from URL params (e.g. /view?dept=ECE) */
+(function() {
+    var p = new URLSearchParams(window.location.search);
+    [["dept","f_dept"],["year","f_year"],["name","f_name"],["status","f_status"]].forEach(function(pair) {
+        var val = p.get(pair[0]);
+        if (!val) return;
+        var el = document.getElementById(pair[1]);
+        if (!el) return;
+        el.value = (pair[0] === "status")
+            ? (val.toLowerCase() === "active" ? "1" : "0")
+            : val.trim().toUpperCase();
+    });
+})();
+
+function applyFilters() {
+    var fName     = (document.getElementById("f_name").value     || "").trim().toLowerCase();
+    var fReg      = (document.getElementById("f_reg").value      || "").trim().toLowerCase();
+    var fEmail    = (document.getElementById("f_email").value    || "").trim().toLowerCase();
+    var fPhone    = (document.getElementById("f_phone").value    || "").trim();
+    var fDept     = (document.getElementById("f_dept").value     || "").replace(/\s+/g,"").toUpperCase();
+    var fYear     = (document.getElementById("f_year").value     || "").trim();
+    var fCreated  = (document.getElementById("f_created").value  || "").trim().toLowerCase();
+    var fModified = (document.getElementById("f_modified").value || "").trim().toLowerCase();
+    var fStatus   = (document.getElementById("f_status").value   || "").trim();
+
+    filterIds.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.toggle("has-value", el.value.trim() !== "");
+    });
+
+    var active = [fName,fReg,fEmail,fPhone,fDept,fYear,fCreated,fModified,fStatus]
+                 .filter(function(v){ return v !== ""; }).length;
+
+    var rows = document.querySelectorAll("#tableBody tr");
+    var count = 0;
+
+    rows.forEach(function(row) {
+        var rName     = (row.getAttribute("data-name")     || "").trim().toLowerCase();
+        var rReg      = (row.getAttribute("data-reg")      || "").trim().toLowerCase();
+        var rEmail    = (row.getAttribute("data-email")    || "").trim().toLowerCase();
+        var rPhone    = (row.getAttribute("data-phone")    || "").trim();
+        var rDept     = (row.getAttribute("data-dept")     || "").replace(/\s+/g,"").toUpperCase();
+        var rYear     = (row.getAttribute("data-year")     || "").trim();
+        var rCreated  = (row.getAttribute("data-created")  || "").trim().toLowerCase();
+        var rModified = (row.getAttribute("data-modified") || "").trim().toLowerCase();
+        var rStatus   = (row.getAttribute("data-status")   || "").trim();
+
+        var show =
+            (fName     === "" || rName.indexOf(fName)         !== -1) &&
+            (fReg      === "" || rReg.indexOf(fReg)           !== -1) &&
+            (fEmail    === "" || rEmail.indexOf(fEmail)       !== -1) &&
+            (fPhone    === "" || rPhone.indexOf(fPhone)       !== -1) &&
+            (fDept     === "" || rDept     === fDept)                  &&
+            (fYear     === "" || rYear     === fYear)                  &&
+            (fCreated  === "" || rCreated.indexOf(fCreated)   !== -1) &&
+            (fModified === "" || rModified.indexOf(fModified) !== -1) &&
+            (fStatus   === "" || rStatus   === fStatus);
+
+        row.style.display = show ? "" : "none";
+        if (show) count++;
+    });
+
+    document.getElementById("rowCount").textContent = count + " Student" + (count !== 1 ? "s" : "");
+    document.getElementById("filterStatus").textContent =
+        active > 0 ? "(" + active + " filter" + (active !== 1 ? "s" : "") + " active)" : "";
+    document.getElementById("noData").style.display = count === 0 ? "flex" : "none";
+}
+
+function resetFilters() {
+    filterIds.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) { el.value = ""; el.classList.remove("has-value"); }
+    });
+    applyFilters();
+}
+
+filterIds.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) {
+        el.addEventListener("input",  applyFilters);
+        el.addEventListener("change", applyFilters);
+    }
+});
+
+applyFilters();
+
+function downloadPDF() {
+    var jsPDF = window.jspdf.jsPDF;
+    var doc = new jsPDF({ orientation: "landscape" });
+    doc.setFillColor(142, 68, 173);
+    doc.rect(0, 0, 297, 28, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFontSize(16); doc.setFont(undefined, "bold");
+    doc.text("Student Management System - Student Records", 148, 12, { align: "center" });
+    doc.setFontSize(9); doc.setFont(undefined, "normal");
+    doc.text("Generated: " + new Date().toLocaleString(), 148, 21, { align: "center" });
+
+    var headers = [["#","Name","Reg No","Email","Phone","Dept","Year","Status"]];
+    var pdfRows = [];
+    document.querySelectorAll("#tableBody tr").forEach(function(row) {
+        if (row.style.display === "none") return;
+        var c = row.querySelectorAll("td");
+        pdfRows.push([
+            c[0].innerText.trim(), c[1].innerText.trim(), c[2].innerText.trim(),
+            c[3].innerText.trim(), c[4].innerText.trim(), c[5].innerText.trim(),
+            c[6].innerText.trim(), c[9].innerText.trim()
+        ]);
+    });
+
+    doc.autoTable({
+        head: headers, body: pdfRows, startY: 36,
+        styles: { fontSize: 9, cellPadding: 5 },
+        headStyles: { fillColor: [30,27,58], textColor: 255, fontStyle: "bold" },
+        alternateRowStyles: { fillColor: [248,244,255] }
+    });
+    doc.save("student_records.pdf");
+}
+</script>
+{% endblock %}
